@@ -28,7 +28,7 @@ revision matches.
 Prefer local package `docs/` and `src/UrlLanguageManager.php`. For a copied skill or an archive without docs, read these
 files at the resolved reference in <https://github.com/yii2-extensions/localeurls>:
 
-- `installation.md`: dependency requirements and development-line installation.
+- `installation.md`: dependency requirements and the Composer command.
 - `configuration.md`: aliases, default language, detection/persistence, ignore patterns, redirects, and worker mode.
 - `examples.md`: application recipes.
 - `testing.md`: package checks.
