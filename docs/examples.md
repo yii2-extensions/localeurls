@@ -64,10 +64,8 @@ use yii\helpers\{Html, Url};
 $links = [];
 
 foreach (Yii::$app->urlManager->languages as $alias => $language) {
-    // A wildcard (`es-*`) accepts regional variants; it is not a language to link.
-    if (str_contains($language, '*')) {
-        continue;
-    }
+    // A wildcard (`es-*`) links its language (`es`); regional URLs such as `/es-mx` stay reachable.
+    $language = str_ends_with($language, '-*') ? substr($language, 0, -2) : $language;
 
     $links[] = Html::a(
         Html::encode(strtoupper(is_string($alias) ? $alias : $language)),
@@ -82,8 +80,9 @@ foreach (Yii::$app->urlManager->languages as $alias => $language) {
 echo Html::tag('nav', implode(' | ', $links), ['class' => 'language-switcher']);
 ```
 
-On `/es/post/hello`, the links are `/en/post/hello`, `/es/post/hello`, `/fr/post/hello`, and `/deutsch/post/hello`.
-Following one of them stores the choice in the session and the cookie and raises the `languageChanged` event.
+On `/es/post/hello`, the links are `/en/post/hello`, `/es/post/hello`, `/fr/post/hello`, and `/deutsch/post/hello`. A
+configuration that lists `'es-*'` instead of `'es'` produces the same Spanish link. Following one of them stores the
+choice in the session and the cookie and raises the `languageChanged` event.
 
 ## Alternate links for search engines
 

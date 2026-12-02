@@ -53,9 +53,14 @@ requirements.
 ### Usage
 
 A storefront in four languages: English is the default language and has no code in the URL, Spanish accepts regional
-variants, and German is published under the `deutsch` alias. The JSON API under `/api` has no language at all.
+variants, and German is published under the `deutsch` alias. The JSON API under `/api` has no language at all. Customers
+sign in with an ActiveRecord identity that has a `language` column.
 
 ```php
+<?php
+
+declare(strict_types=1);
+
 // config/web.php
 use yii2\extensions\localeurls\{LanguageChangedEvent, UrlLanguageManager};
 
@@ -87,7 +92,8 @@ return [
                 'product/<id:\d+>' => 'product/view',
                 'api/orders' => 'api/order/index',
             ],
-            // Raised when a language from the URL replaces the stored one: keep it on the customer record too.
+            // Optional. Raised when a language from the URL replaces the stored one: keep it on the customer record
+            // too. `updateAttributes()` comes from ActiveRecord, so drop the handler for any other identity class.
             'on languageChanged' => static function (LanguageChangedEvent $event): void {
                 Yii::$app->user->identity?->updateAttributes(['language' => $event->language]);
             },
