@@ -212,7 +212,7 @@ final class UrlNormalizationRegressionTest extends TestCase
 
     #[TestWith(['/de//a%252Fb', 'a%2Fb'])]
     #[TestWith(['/de//a%3Fb', 'a?b'])]
-    #[TestWith(['/de//caf%C3%A9', 'café'])]
+    #[TestWith(['/de//ni%C3%B1o', 'niño'])]
     public function testSilentNormalizerKeepsDecodedPath(string $url, string $route): void
     {
         $this->mockUrlLanguageManager(

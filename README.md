@@ -69,14 +69,14 @@ return [
             'defaultLanguage' => 'en',
             // `es-*` accepts /es and regional URLs such as /es-mx; German is reachable as /deutsch only.
             'languages' => [
-                'en', 
-                'es-*', 
-                'fr', 
+                'en',
+                'es-*',
+                'fr',
                 'deutsch' => 'de',
             ],
             // Without a stored choice or a matching browser language, the `X-Geo-Country` header decides.
             'geoIpLanguageCountries' => [
-                'de' => ['DEU', 'AUT'], 
+                'de' => ['DEU', 'AUT'],
                 'fr' => ['FRA'],
             ],
             // Route pattern => URL pattern: API URLs get no code, and API requests resolve no language.
