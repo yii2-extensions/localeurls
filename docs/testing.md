@@ -73,26 +73,16 @@ Thresholds, thread count and memory options live in `infection.json5`. CI enforc
 
 ## Repository quality checks
 
-Make the CLI tools used by the shared quality workflow available on `PATH`: actionlint with its ShellCheck helper,
-codespell, EditorConfig Checker, markdownlint-cli2, Prettier and yamllint. Run all checks:
+CI runs actionlint, codespell, EditorConfig Checker, markdownlint-cli2, Prettier and yamllint through the shared
+[yii2-framework/actions](https://github.com/yii2-framework/actions) quality workflow. The linter and Prettier
+configuration ships with that workflow, so this repository keeps none; `.editorconfig` still defines the EditorConfig
+rules.
 
-```bash
-composer quality
-```
-
-Each tool also has its own script:
+Make actionlint and ShellCheck available on `PATH` to lint workflows locally.
 
 ```bash
 composer actionlint
-composer codespell
-composer editorconfig-checker
-composer markdownlint
-composer prettier
-composer yamllint
 ```
-
-The linter configuration lives in `.github/linters`, and the Prettier configuration in `.prettierrc.json` and
-`.prettierignore`. CI uses the same files.
 
 ## Static analysis (PHPStan)
 
@@ -112,27 +102,16 @@ composer tests
 
 ## Workflow security checks
 
-Make zizmor and Gitleaks available on `PATH`. Audit the current workflow files with the same pedantic persona used by
-the shared security workflow:
+CI runs zizmor through the shared security workflow. The workflow also provides a Gitleaks job that needs a
+`GITLEAKS_LICENSE` secret; this repository does not pass one, so that job skips the secret scan.
+
+Make zizmor available on `PATH` to audit the workflows locally with the same pedantic persona.
 
 ```bash
 composer zizmor
 ```
 
-Scan Git history for secrets with the repository's Gitleaks configuration:
-
-```bash
-composer gitleaks
-```
-
-Run both checks. Findings make the command fail; inspect them rather than disabling the checks.
-
-```bash
-composer security
-```
-
-Zizmor needs GitHub API access for its online audits. If the tool runs offline, report that limit separately. To request
-an offline audit explicitly:
+Zizmor needs GitHub API access for its online audits. Use the offline flag to run without API access.
 
 ```bash
 composer zizmor -- --offline
@@ -159,12 +138,8 @@ composer static -- --memory-limit=512M
 
 ## Continuous integration
 
-The `build` workflow runs PHPUnit on PHP 8.3, 8.4 and 8.5 on Ubuntu and Windows with the `intl` and `mbstring`
-extensions, once per supported Yii line:
-
-- `phpunit` resolves Yii `22.0.x-dev`.
-- `phpunit-compatibility` resolves Yii `~2.0.55`.
-
-Both jobs upload coverage to Codecov. `codecov.yml` requires 100% project and patch coverage.
+The `build` workflow runs PHPUnit on PHP 8.3, 8.4, 8.5 and 8.6 on Ubuntu and Windows with the `intl`, `mbstring` and
+`sodium` extensions. The `phpunit` job uses a matrix to test Yii `~2.0.55` and `22.0.x-dev`. Each matrix entry uploads
+coverage to Codecov. `codecov.yml` requires 100% project and patch coverage.
 
 [Back to documentation](../README.md#documentation)
