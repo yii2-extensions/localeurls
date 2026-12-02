@@ -36,69 +36,109 @@
     <img src="https://raw.githubusercontent.com/yii2-extensions/localeurls/main/docs/svgs/features-mobile.svg" alt="Feature Overview" style="width: 100%;">
 </picture>
 
-Worker-mode requirements (sessions, cookies, event handlers) are listed in the
-[configuration guide](https://github.com/yii2-extensions/localeurls/blob/main/docs/configuration.md#worker-mode).
+## Quick start
 
 ### Installation
+
+Install the package with Composer:
 
 ```bash
 composer require yii2-extensions/localeurls:^0.2
 ```
 
-### Quick start
+The package has no assets and no bootstrap class. The
+[Installation Guide](https://github.com/yii2-extensions/localeurls/blob/main/docs/installation.md) lists the
+requirements.
 
-#### How it works
+### Usage
 
-1. Detects the language from the URL path (`/es/about` sets Spanish).
-2. Falls back to the persisted language, then to browser headers or GeoIP, then to the default language.
-3. Adds the language code to generated URLs, except for the default language (see `enableDefaultLanguageUrlCode`).
-4. Remembers the choice in session and cookie.
-
-#### Basic configuration
-
-Replace the `urlManager` component in `config/web.php`. The application language is the default language, which has no
-code in the URL; the `defaultLanguage` property of the manager sets it explicitly.
+A storefront in four languages: English is the default language and has no code in the URL, Spanish accepts regional
+variants, and German is published under the `deutsch` alias. The JSON API under `/api` has no language at all.
 
 ```php
-<?php
-
-declare(strict_types=1);
-
-use yii2\extensions\localeurls\UrlLanguageManager;
+// config/web.php
+use yii2\extensions\localeurls\{LanguageChangedEvent, UrlLanguageManager};
 
 return [
     'language' => 'en',
     'components' => [
+        // Replaces the URL manager of the application; nothing else has to be registered.
         'urlManager' => [
             'class' => UrlLanguageManager::class,
-            'languages' => ['en', 'es', 'fr', 'de'],
-            'enablePrettyUrl' => true,
+            // Every request starts from English, also in a long-running worker that keeps the application alive.
+            'defaultLanguage' => 'en',
+            // `es-*` accepts /es and regional URLs such as /es-mx; German is reachable as /deutsch only.
+            'languages' => [
+                'en', 
+                'es-*', 
+                'fr', 
+                'deutsch' => 'de',
+            ],
+            // Without a stored choice or a matching browser language, the `X-Geo-Country` header decides.
+            'geoIpLanguageCountries' => [
+                'de' => ['DEU', 'AUT'], 
+                'fr' => ['FRA'],
+            ],
+            // Route pattern => URL pattern: API URLs get no code, and API requests resolve no language.
+            'ignoreLanguageUrlPatterns' => ['#^api/#' => '#^api/#'],
             'showScriptName' => false,
             'rules' => [
                 '' => 'site/index',
-                '<controller:\w+>/<action:\w+>' => '<controller>/<action>',
+                'product/<id:\d+>' => 'product/view',
+                'api/orders' => 'api/order/index',
             ],
+            // Raised when a language from the URL replaces the stored one: keep it on the customer record too.
+            'on languageChanged' => static function (LanguageChangedEvent $event): void {
+                Yii::$app->user->identity?->updateAttributes(['language' => $event->language]);
+            },
         ],
     ],
 ];
 ```
 
-#### Automatic URL generation
+The manager resolves the language before the request is routed, so the URL rules stay free of language codes:
+
+| Request                                     | Result                                                               |
+| ------------------------------------------- | -------------------------------------------------------------------- |
+| `/es/product/42`                            | Runs in `es` and stores the choice in the session and a cookie.      |
+| `/product/42` with `es` stored              | Redirects to `/es/product/42`.                                       |
+| `/ES-mx/product/42`                         | Redirects to `/es-mx/product/42`, which runs in `es-MX`.             |
+| `/deutsch/product/42`                       | Runs in `de`.                                                        |
+| `/en/product/42`                            | Redirects to `/product/42` and stores English again.                 |
+| `/product/42` with `Accept-Language: fr-CA` | Redirects to `/fr/product/42` on a first visit.                      |
+| `/product/42` with `X-Geo-Country: AUT`     | Redirects to `/deutsch/product/42` when no browser language matches. |
+| `/api/orders`                               | Runs in English: no redirect, no stored language.                    |
+
+Created URLs follow the language of the request:
 
 ```php
-<?php
-
-declare(strict_types=1);
-
 use yii\helpers\Url;
 
-// Current language `en`, the default language.
-Url::to(['site/about']); // /site/about
-// Current language `es`, set by a request such as /es/site/index.
-Url::to(['site/about']); // /es/site/about
-// Another language.
-Url::to(['site/contact', 'language' => 'fr']); // /fr/site/contact
+// On /es/product/42?size=m the application language is `es`, and so is every URL.
+Url::to(['/product/view', 'id' => 7]); // /es/product/7
+Url::to(['/site/index']); // /es
+
+// Another language: the alias replaces `de`, and a regional code is written in lowercase.
+Url::to(['/product/view', 'id' => 7, 'language' => 'de']); // /deutsch/product/7
+Url::to(['/product/view', 'id' => 7, 'language' => 'es-MX']); // /es-mx/product/7
+
+// An ignored route gets no code.
+Url::to(['/api/order/index']); // /api/orders
+
+// Language switcher: the same page and query string in another language.
+Url::current(['language' => 'fr']); // /fr/product/42?size=m
+
+// The default language given explicitly links the URL that redirects to /product/42?size=m
+// and resets the stored choice.
+Url::current(['language' => 'en']); // /en/product/42?size=m
 ```
+
+The [Usage Examples](https://github.com/yii2-extensions/localeurls/blob/main/docs/examples.md) build a complete language
+switcher and the `hreflang` links for search engines. The
+[Configuration Guide](https://github.com/yii2-extensions/localeurls/blob/main/docs/configuration.md) details
+persistence, detection, redirects and the
+[worker-mode requirements](https://github.com/yii2-extensions/localeurls/blob/main/docs/configuration.md#worker-mode)
+for sessions, cookies and event handlers.
 
 ## Documentation
 
@@ -165,7 +205,7 @@ PHPDoc and the [changelog](CHANGELOG.md).
 
 ## Credits
 
-This package started as a fork of [codemix/yii2-localeurls](https://github.com/codemix/yii2-localeurls).
+Original project: [`codemix/yii2-localeurls`](https://github.com/codemix/yii2-localeurls).
 
 ## License
 
